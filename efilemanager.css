@@ -1,0 +1,1117 @@
+/* Colors, sizes and icons are those of the admin-panel of Couch */
+* {
+  box-sizing: border-box;
+  margin: 0
+}
+
+[hidden] {
+  display: none !important
+}
+
+html,
+body {
+  height: 100%
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  font: 12px/1.5 "Helvetica Neue", Arial, sans-serif;
+  color: #111;
+  background: #f5f5f5;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  font-size: inherit
+}
+
+button {
+  cursor: pointer
+}
+
+/* icons, taken from the sprite of the admin-panel. '.line' is for those drawn with lines */
+.i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: currentColor;
+  pointer-events: none
+}
+
+.i.line {
+  fill: none;
+  stroke: currentColor
+}
+
+/* buttons: 'main' is the primary one, 'bad' is for deletion, 'on' is pressed. '.group' joins them */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 15px;
+  border: 1px solid;
+  border-color: rgba(0, 0, 0, .2) rgba(0, 0, 0, .2) rgba(0, 0, 0, .3);
+  border-radius: 3px;
+  font-weight: bold;
+  white-space: nowrap;
+  color: #666;
+  text-shadow: 0 1px 0 #fff;
+  background: #f0f0f0 linear-gradient(to bottom, rgba(255, 255, 255, .025) 0%, rgba(0, 0, 0, .05) 100%);
+  outline: none
+}
+
+.btn:hover {
+  color: #444
+}
+
+.btn:active,
+.btn.on {
+  border-color: rgba(0, 0, 0, .3) rgba(0, 0, 0, .25) rgba(0, 0, 0, .25);
+  background-color: #ccc;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .35)
+}
+
+.btn:focus-visible {
+  border-color: rgba(105, 75, 60, .6);
+  box-shadow: 0 0 4px rgba(180, 135, 95, .9);
+  position: relative;
+  z-index: 1
+}
+
+.btn:disabled {
+  color: #bbb;
+  background-color: #f0f0f0;
+  border-color: rgba(0, 0, 0, .2) rgba(0, 0, 0, .2) rgba(0, 0, 0, .3);
+  text-shadow: 0 1px 0 #fff;
+  cursor: default
+}
+
+.btn.main,
+.btn.bad {
+  color: #ebebeb;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+  background-color: #663d2d;
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, .075) 0%, rgba(0, 0, 0, .125) 100%)
+}
+
+.btn.main:hover,
+.btn.bad:hover {
+  color: #fff
+}
+
+.btn.main:active {
+  background-color: #523225
+}
+
+.btn.bad {
+  background-color: #dc514e
+}
+
+.btn.bad:active {
+  background-color: #d83d38
+}
+
+.btn.main:disabled {
+  opacity: .5
+}
+
+.group {
+  display: inline-flex
+}
+
+.group .btn {
+  border-radius: 0;
+  border-inline-start-width: 0
+}
+
+.group .btn:first-child {
+  border-inline-start-width: 1px;
+  border-start-start-radius: 3px;
+  border-end-start-radius: 3px
+}
+
+.group .btn:last-child {
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px
+}
+
+.group .btn.icon {
+  padding: 0 13px
+}
+
+/* fields */
+input[type=search],
+input[type=text],
+select {
+  height: 38px;
+  padding: 8px;
+  border: 1px solid #c0c0c0;
+  border-radius: 3px;
+  background: #fcfcfc;
+  color: #444;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color .15s ease, box-shadow .15s ease
+}
+
+input[type=search],
+input[type=text] {
+  font-size: 14px
+}
+
+input:hover,
+select:hover {
+  border-color: #999
+}
+
+input:focus,
+select:focus {
+  border-color: rgba(105, 75, 60, .6);
+  box-shadow: 0 0 4px rgba(180, 135, 95, .6);
+  background: #fff
+}
+
+input::placeholder {
+  color: #888;
+  opacity: 1
+}
+
+input::-webkit-search-cancel-button {
+  cursor: pointer
+}
+
+.search,
+.select {
+  position: relative;
+  display: inline-block
+}
+
+.search input {
+  width: 215px;
+  padding-inline-start: 34px
+}
+
+.search .i {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 12px;
+  color: #666
+}
+
+.select select {
+  width: 100%;
+  min-width: 120px;
+  padding-inline-end: 28px;
+  font-size: 13.33px;
+  cursor: pointer
+}
+
+.select .i {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 10px;
+  width: 10px;
+  height: 10px;
+  color: #222
+}
+
+.select select:focus+.i {
+  color: #663d2d
+}
+
+/* layout: header (toolbar), main (folders + files), footer (information + Choose) */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 15px;
+  background: #e6e6e6;
+  border-bottom: 1px solid #c4c4c4
+}
+
+.space {
+  flex: 1
+}
+
+main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  position: relative
+}
+
+/* tree of the folders. --level is the depth, set by the script */
+nav {
+  width: 220px;
+  flex: none;
+  overflow: auto;
+  padding: 10px 0;
+  background: #222;
+  border-inline-end: 1px solid #0a0a0a;
+  scrollbar-color: #555 #222;
+  scrollbar-width: thin
+}
+
+nav ul {
+  list-style: none;
+  padding: 0
+}
+
+.node {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding-inline-start: calc(var(--level)*14px);
+  color: #aaa;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .6)
+}
+
+.node:hover {
+  background: #1a1a1a;
+  color: #eee
+}
+
+.node.on {
+  color: #fff;
+  background: #663d2d linear-gradient(to bottom, rgba(255, 255, 255, .075) 0%, rgba(0, 0, 0, .125) 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .1) inset, 0 1px 0 rgba(0, 0, 0, .15)
+}
+
+.node button {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-shadow: inherit;
+  outline: none
+}
+
+.node button:focus-visible {
+  box-shadow: 0 0 0 1px #b4875f inset;
+  border-radius: 3px
+}
+
+.node .twist {
+  width: 24px;
+  height: 32px;
+  padding: 0;
+  text-align: center
+}
+
+.node .twist .i {
+  width: 8px;
+  height: 8px;
+  color: #888
+}
+
+.node .go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 2px;
+  text-align: start
+}
+
+.node .go span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.node .go .i {
+  color: #bbb
+}
+
+.node.on .i {
+  color: #fff !important
+}
+
+/* path of the current folder, then the files */
+section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative
+}
+
+#crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 12px 15px 0;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5)
+}
+
+#crumbs>.i {
+  width: 10px;
+  height: 10px;
+  margin: 0 6px;
+  color: #bbb
+}
+
+#crumbs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  font-weight: bold;
+  color: #666;
+  text-shadow: inherit;
+  outline: none
+}
+
+#crumbs button:hover,
+#crumbs button:focus-visible {
+  color: #000;
+  text-decoration: underline
+}
+
+#crumbs button:last-child {
+  color: #222
+}
+
+#files {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 15px 15px;
+  outline: none
+}
+
+/* files and folders: common to the two views. The HTML is the same, only the class of #files changes */
+.item {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  content-visibility: auto
+}
+
+.item.cut {
+  opacity: .45
+}
+
+.check {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1px solid rgba(0, 0, 0, .2);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, .125) center no-repeat;
+  cursor: pointer
+}
+
+.check:hover {
+  border-color: rgba(0, 0, 0, .4);
+  background-color: rgba(0, 0, 0, .25)
+}
+
+.sel .check,
+.check.on {
+  background-color: #663d2d;
+  background-image: var(--img-check)
+}
+
+.acts {
+  display: flex;
+  justify-content: flex-end
+}
+
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  color: #333;
+  cursor: pointer
+}
+
+.act:hover {
+  color: #000
+}
+
+.act.del:hover {
+  color: #f00
+}
+
+.pic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #fff
+}
+
+.pic img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain
+}
+
+.pic.none {
+  background: #fff var(--img-stripe)
+}
+
+.pic .i {
+  color: rgba(0, 0, 0, .6)
+}
+
+.folder .pic {
+  background: #663d2d linear-gradient(to bottom, rgba(255, 255, 255, .075) 0%, rgba(0, 0, 0, .125) 100%)
+}
+
+.ext {
+  font-weight: bold;
+  text-transform: uppercase;
+  color: #666
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: bold;
+  color: #333
+}
+
+.name:hover {
+  color: #000
+}
+
+/* grid view: cards like those of the gallery */
+.grid #box {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 15px
+}
+
+.grid #head {
+  display: none
+}
+
+.grid .item {
+  display: grid;
+  grid-template: "pic pic" auto "check acts" 18px "name name" 16px "time size" 16px/1fr auto;
+  padding: 10px;
+  border: 1px solid #c0c0c0;
+  border-radius: 3px;
+  background: #fafafa;
+  contain-intrinsic-size: auto 215px
+}
+
+.grid .item:hover {
+  border-color: #999
+}
+
+.grid .item.sel {
+  background: #eaeaea;
+  border-color: #663d2d
+}
+
+.grid .pic {
+  grid-area: pic;
+  aspect-ratio: 4/3;
+  margin-bottom: 10px
+}
+
+.grid .pic .i {
+  width: 48px;
+  height: 48px
+}
+
+.grid .ext {
+  position: absolute;
+  bottom: 6px;
+  font-size: 11px
+}
+
+.grid .pic.none .i {
+  margin-bottom: 14px
+}
+
+.grid .check {
+  grid-area: check
+}
+
+.grid .acts {
+  grid-area: acts
+}
+
+.grid .name {
+  grid-area: name;
+  margin-top: 10px;
+  height: 16px;
+  line-height: 16px
+}
+
+.grid .item {
+  grid-template-rows: auto 18px 26px 16px
+}
+
+.grid .time {
+  grid-area: time;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap
+}
+
+.grid .size {
+  grid-area: size;
+  justify-self: end;
+  font-size: 11px;
+  line-height: 16px;
+  color: #444;
+  white-space: nowrap
+}
+
+/* list view: table like the lists of pages. Head and rows must have the same columns */
+#files.list {
+  scrollbar-gutter: stable
+}
+
+.list #head,
+.list .item {
+  display: grid;
+  grid-template-columns: 18px 40px minmax(0, 1fr) 105px 130px 64px;
+  column-gap: 12px;
+  align-items: center;
+  padding: 0 10px
+}
+
+.list #head {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  height: 42px;
+  border: 1px solid #43291f;
+  border-radius: 3px 3px 0 0;
+  color: #f0f0f0;
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+  background: #663d2d linear-gradient(to bottom, rgba(255, 255, 255, .075) 0%, rgba(0, 0, 0, .125) 100%)
+}
+
+#head button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 6px;
+  margin: 0 -6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: bold;
+  text-shadow: inherit;
+  outline: none
+}
+
+#head button:hover,
+#head button:focus-visible {
+  color: #fff;
+  text-decoration: underline
+}
+
+#head button .i {
+  width: 12px;
+  height: 12px;
+  visibility: hidden
+}
+
+#head button.on {
+  background: rgba(0, 0, 0, .125);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .1)
+}
+
+#head button.on .i,
+#head button:hover .i {
+  visibility: visible
+}
+
+#head .name-h {
+  grid-column: 2/4;
+  justify-self: stretch
+}
+
+#head .check {
+  border-color: rgba(0, 0, 0, .3);
+  background-color: rgba(0, 0, 0, .2)
+}
+
+.list #box {
+  border: 1px solid #43291f;
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  overflow: hidden
+}
+
+.list .item {
+  height: 42px;
+  background: #fff;
+  border-bottom: 1px solid #ccc;
+  contain-intrinsic-size: auto 42px
+}
+
+.list .item:nth-child(even) {
+  background: #fcfcfc
+}
+
+.list .item:last-child {
+  border-bottom: 0
+}
+
+.list .item:hover {
+  background: #f6f6f6
+}
+
+.list .item.sel {
+  background: #eaeaea
+}
+
+.list .check {
+  order: 0
+}
+
+.list .pic {
+  order: 1;
+  width: 40px;
+  height: 30px
+}
+
+.list .name {
+  order: 2
+}
+
+.list .size {
+  order: 3
+}
+
+.list .time {
+  order: 4
+}
+
+.list .acts {
+  order: 5
+}
+
+.list .pic .i {
+  width: 16px;
+  height: 16px
+}
+
+.list .ext {
+  display: none
+}
+
+/* spinner: '.spin' is the icon, #busy the box in the middle of the files, '.wait' an image being loaded.
+   They appear after a moment, so that quick operations do not flicker. '.now' is for the start */
+.spin,
+.pic.wait::after,
+#view.wait::before {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  background: var(--img-spin) center/contain no-repeat
+}
+
+#busy,
+.pic.wait::after,
+#view.wait::before {
+  animation: appear .2s .2s both
+}
+
+#busy.now {
+  animation: none
+}
+
+@keyframes appear {
+  from {
+    opacity: 0
+  }
+}
+
+#busy {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 150px;
+  padding: 20px;
+  border: 1px solid #c0c0c0;
+  border-radius: 3px;
+  background: #fcfcfc;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+  font-weight: bold;
+  text-align: center;
+  color: #666;
+  pointer-events: none;
+  z-index: 4
+}
+
+#busy .spin {
+  width: 48px;
+  height: 48px
+}
+
+.pic.wait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 32px;
+  height: 32px
+}
+
+.list .pic.wait::after {
+  width: 18px;
+  height: 18px
+}
+
+#view.wait::before {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 40px auto
+}
+
+#queue .spin {
+  margin-inline-end: 8px;
+  vertical-align: -2px
+}
+
+/* empty folder, target of a drag, message shown while dragging files from the computer */
+#empty {
+  grid-column: 1/-1;
+  padding: 50px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: #888
+}
+
+.list #empty {
+  background: #fff
+}
+
+.drop {
+  box-shadow: 0 0 0 2px #b4875f inset !important
+}
+
+.grid .item.drop,
+.list .item.drop {
+  background: #f3e6dc
+}
+
+#over {
+  position: absolute;
+  inset: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed #663d2d;
+  border-radius: 3px;
+  background: rgba(245, 245, 245, .95);
+  font-size: 20px;
+  color: #663d2d;
+  pointer-events: none;
+  z-index: 5
+}
+
+#over .i {
+  width: 64px;
+  height: 64px
+}
+
+/* footer, progress of the uploads, error messages, context menu */
+footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  padding: 12px 15px;
+  border-top: 1px solid #c4c4c4;
+  background: #e6e6e6;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5)
+}
+
+footer .btn {
+  justify-self: end
+}
+
+#info {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+#version {
+  font-size: 11px;
+  color: #666
+}
+
+#queue,
+#menu {
+  border: 1px solid #c0c0c0;
+  border-radius: 3px;
+  background: #fcfcfc;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .2)
+}
+
+#queue {
+  position: absolute;
+  inset-inline-end: 15px;
+  bottom: 15px;
+  width: min(320px, calc(100% - 30px));
+  max-height: 60%;
+  overflow: auto;
+  z-index: 6;
+  padding: 12px 15px
+}
+
+#queue .row {
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+  font-weight: bold
+}
+
+#queue progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 4px;
+  accent-color: #7baf37
+}
+
+#queue .err {
+  color: #dc514e;
+  font-weight: normal
+}
+
+#toast {
+  position: fixed;
+  left: 50%;
+  top: 15px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: 90%;
+  padding: 12px 16px;
+  border: 1px solid #fad2d4;
+  border-radius: 3px;
+  background: #ffe6e5;
+  color: #c9403d;
+  font-size: 14px;
+  white-space: pre-line;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+  z-index: 20
+}
+
+#toast .i {
+  width: 28px;
+  height: 28px
+}
+
+#menu {
+  position: fixed;
+  z-index: 15;
+  min-width: 180px;
+  padding: 5px 0
+}
+
+#menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 15px;
+  border: 0;
+  background: none;
+  color: #444;
+  font-weight: bold;
+  text-align: start;
+  outline: none
+}
+
+#menu button .i {
+  color: #666
+}
+
+#menu button:hover,
+#menu button:focus {
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+  background: #663d2d linear-gradient(to bottom, rgba(255, 255, 255, .075) 0%, rgba(0, 0, 0, .125) 100%)
+}
+
+#menu button:hover .i,
+#menu button:focus .i {
+  color: #fff
+}
+
+/* dialogs (#ask) and preview (#view) */
+dialog {
+  margin: auto;
+  border: 0;
+  padding: 30px;
+  width: min(440px, 92vw);
+  color: #111;
+  background: #fff;
+  text-align: center
+}
+
+dialog::backdrop {
+  background: rgba(11, 11, 11, .7)
+}
+
+dialog p {
+  margin: 0 0 20px;
+  font-size: 16px;
+  color: #666;
+  overflow-wrap: anywhere;
+  white-space: pre-line
+}
+
+dialog input[type=text] {
+  width: 100%;
+  margin-bottom: 20px
+}
+
+dialog .acts {
+  justify-content: center;
+  gap: 15px
+}
+
+dialog .btn {
+  min-width: 130px
+}
+
+#view {
+  width: auto;
+  max-width: 94vw;
+  max-height: 94vh;
+  padding: 15px
+}
+
+#view p {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #444
+}
+
+#view img,
+#view video {
+  display: block;
+  max-width: 100%;
+  max-height: calc(94vh - 120px);
+  margin: 0 auto 12px;
+  border-radius: 3px;
+  background: #fff var(--img-stripe)
+}
+
+/* small screens */
+@media(max-width:1020px) {
+  .search input {
+    width: 150px
+  }
+}
+
+@media(max-width:860px) {
+
+  #b_upload .lbl,
+  #b_mkdir .lbl {
+    display: none
+  }
+
+  nav {
+    width: 180px
+  }
+}
+
+@media(max-width:640px) {
+  nav {
+    display: none
+  }
+
+  header {
+    padding: 10px;
+    gap: 8px
+  }
+
+  .group .btn.icon {
+    padding: 0 9px
+  }
+
+  .group .btn {
+    padding: 0 12px
+  }
+
+  .search {
+    flex: 1
+  }
+
+  .search input {
+    width: 100%;
+    min-width: 90px
+  }
+
+  .select select {
+    min-width: 100px
+  }
+
+  .space {
+    display: none
+  }
+
+  .list #head,
+  .list .item {
+    grid-template-columns: 18px 40px minmax(0, 1fr) 64px
+  }
+
+  .list .time,
+  .list .acts,
+  #head .time-h,
+  #head .acts-h {
+    display: none
+  }
+
+  .grid #box {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  * {
+    transition: none !important
+  }
+}
