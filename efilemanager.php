@@ -1,6 +1,6 @@
 <?php
 /*
-    eFilemanager v1.0 for CouchCMS v2.4 - 2026-12-24
+    eFilemanager for CouchCMS v2.4
     Author: Enrico Tracanzan
     Github: https://github.com/Nicero/couchCMS-eFilemanager
 
@@ -93,8 +93,8 @@ class EFileManager{
     //   $FUNCS->add_event_listener( 'efilemanager_alter_config', function( &$cfg ){ $cfg['max_width'] = 2000; } );
     static $cfg = array(
 
-        'version'    => '1.0',      // shown in the footer
-        'language'   => '',         // e.g. 'en', 'it'. Empty: same as K_ADMIN_LANG (in 'couch/config.php')
+        'version'    => '1.1',          // shown in the footer
+        'language'   => 'en',           // e.g. 'en', 'it'. Empty: same as K_ADMIN_LANG (in 'couch/config.php')
 
         // extensions that can be uploaded, for each type of field
         'extensions' => array(
@@ -129,7 +129,8 @@ class EFileManager{
     // $root:     folder of that type on the disk, e.g. /var/www/site/couch/uploads/image
     // $root_url: the same folder as a URL, with a trailing slash
     // $thumbs:   where the previews are saved, e.g. /var/www/site/couch/uploads/.thumbs/fm/image
-    static $type, $root, $root_url, $thumbs;
+    // $thumbs_url: the same folder as a URL, with a trailing slash
+    static $type, $root, $root_url, $thumbs, $thumbs_url;
 
     /* ============================ Integration with the admin-panel ============================ */
 
@@ -298,6 +299,7 @@ class EFileManager{
             self::$root = $base . '/' . self::$type;
             self::$root_url = $Config['k_append_url'] . $Config['UserFilesPath'] . self::$type . '/';
             self::$thumbs = $base . '/.thumbs/fm/' . self::$type;
+            self::$thumbs_url = $Config['k_append_url'] . $Config['UserFilesPath'] . '.thumbs/fm/' . self::$type . '/';
             if( !is_dir(self::$root) ) self::make_dir( self::$root );
 
             // not validated yet: each action does it with dir() or clean_path()
@@ -528,6 +530,11 @@ class EFileManager{
         return in_array( self::ext($name), array('jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'svg') );
     }
 
+    // Small images and drawings are shown as they are
+    static function needs_thumb( $name, $size ){
+        return self::is_image( $name ) && $size>=30000 && self::ext( $name )!=='svg';
+    }
+
     // Loads an image with GD, whatever its format. Returns false if it cannot be done: the caller must have a fallback.
     static function open_image( $file ){
         $info = @getimagesize( $file );
@@ -577,20 +584,35 @@ class EFileManager{
         return $ok;
     }
 
+    // Is there a preview, not older than the image? $time is the one of the image
+    static function has_thumb( $thumb, $time ){
+        return is_file( $thumb ) && filemtime( $thumb )>=$time;
+    }
+
+    // Creates the preview of an image. It is written with another name first: a list requested in the meantime must not find half a file.
+    static function make_thumb( $path ){
+        $thumb = self::thumb_file( $path );
+        $tmp = $thumb . '.' . uniqid() . '.tmp';
+        self::make_dir( dirname($thumb) );
+        $ok = self::resize( self::abs($path), $tmp, self::$cfg['thumb_size'], self::$cfg['thumb_size'], substr($thumb, -3) ) && @rename( $tmp, $thumb );
+        if( !$ok && is_file($tmp) ) @unlink( $tmp );
+        // two requests can make the same preview together: on Windows only one can replace the file
+        clearstatcache();
+        return $ok || self::has_thumb( $thumb, filemtime(self::abs($path)) );
+    }
+
     // Sends the preview of an image. It is made the first time, and again if the image has changed.
+    // After that act_list() gives the address of the preview, and this method is no longer called: loading Couch for each image is slow.
     static function act_thumb( $path ){
         $path = self::clean_path( $path );
         $file = self::abs( $path );
         if( !is_file($file) || !self::is_image($path) ) throw new Exception( 'Not found', 404 );
 
         $thumb = self::thumb_file( $path );
-        if( !is_file($thumb) || filemtime($thumb)<filemtime($file) ){
-            self::make_dir( dirname($thumb) );
-            if( !self::resize($file, $thumb, self::$cfg['thumb_size'], self::$cfg['thumb_size'], substr($thumb, -3)) ){
-                if( filesize($file)>3000000 ) throw new Exception( 'No preview', 404 );
-                header( 'Location: ' . self::url($path) ); // cannot be scaled: let the browser do it
-                return;
-            }
+        if( !self::has_thumb($thumb, filemtime($file)) && !self::make_thumb($path) ){
+            if( filesize($file)>3000000 ) throw new Exception( 'No preview', 404 );
+            header( 'Location: ' . self::url($path) ); // cannot be scaled: let the browser do it
+            return;
         }
         header( 'Content-Type: image/' . (substr($thumb, -3)==='jpg' ? 'jpeg' : 'png') );
         header( 'Cache-Control: private, max-age=604800' );
@@ -599,8 +621,8 @@ class EFileManager{
     }
 
     // Public address of a file
-    static function url( $path ){
-        return self::$root_url . implode( '/', array_map('rawurlencode', explode('/', $path)) );
+    static function url( $path, $root='' ){
+        return ( $root==='' ? self::$root_url : $root ) . implode( '/', array_map('rawurlencode', explode('/', $path)) );
     }
 
     /* ========================================= Actions ======================================== */
@@ -638,8 +660,14 @@ class EFileManager{
             $size = (int)@filesize( $file );
             $time = (int)@filemtime( $file );
             $thumb = 0; // 0: not an image, 1: to be requested, 2: the file itself
-            if( self::is_image($name) ) $thumb = ( $size<30000 || self::ext($name)==='svg' ) ? 2 : 1;
-            $files[] = array( 'name'=>$name, 'size'=>$size, 'time'=>$time, 'thumb'=>$thumb, 'url'=>self::url($path) );
+            if( self::is_image($name) ) $thumb = self::needs_thumb( $name, $size ) ? 1 : 2;
+            $item = array( 'name'=>$name, 'size'=>$size, 'time'=>$time, 'thumb'=>$thumb, 'url'=>self::url($path) );
+            if( $thumb==1 ){
+                // the preview is ready: the browser can load it without going through PHP
+                $ready = self::thumb_file( $path );
+                if( self::has_thumb($ready, $time) ) $item['small'] = self::url( substr($ready, strlen(self::$thumbs)+1), self::$thumbs_url ) . '?t=' . filemtime( $ready );
+            }
+            $files[] = $item;
         }
         return array( 'dir'=>$dir, 'items'=>array_merge($dirs, $files), 'writable'=>is_writable($abs) );
     }
@@ -696,6 +724,9 @@ class EFileManager{
                 elseif( is_file($tmp) ) @unlink( $tmp );
             }
         }
+        // make the preview now, so the folder is shown at once
+        clearstatcache();
+        if( self::needs_thumb($name, filesize($target)) ) self::make_thumb( self::join($dir, $name) );
         return array( 'name'=>$name );
     }
 
@@ -1030,7 +1061,7 @@ class EFileManager{
 
                 // ---- state
                 // dir:       current folder ('' is the root)
-                // items:     its content, as sent by act_list(): {name, dir, size, time, thumb, url}
+                // items:     its content, as sent by act_list(): {name, dir, size, time, thumb, url, small}
                 // shown:     the items visible now, filtered by the search and sorted. The elements refer to it with data-n
                 // sel:       names of the selected items
                 // anchor:    name of the last item clicked, where a Shift selection starts
@@ -1038,6 +1069,8 @@ class EFileManager{
                 // writable:  can the current folder be changed?
                 // tree:      all the folders; opened: paths of those expanded
                 // loading:   number of the last request for a folder, to ignore late answers
+                // lists:     the last folders seen, by path: they are shown at once while the server is asked for news. See open()
+                // no_small:  the web server does not allow direct access to the previews: ask PHP for them
                 // waiting:   number of operations in progress, see wait()
                 var dir = '',
                     items = [],
@@ -1049,10 +1082,36 @@ class EFileManager{
                     tree = [],
                     opened = new Set(),
                     loading = 0,
+                    lists = new Map(),
+                    no_small = false,
                     waiting = 0;
                 var view = store('view') === 'list' ? 'list' : 'grid';
                 var sort = /^(name|time|size)$/.test(store('sort')) ? store('sort') : 'name';
                 var desc = store('desc') === '1';
+
+                // ---- cache
+                // It lasts as long as the tab of the browser, so it is still there when the file manager is opened again.
+                // keep(): saves a value, or removes it if it does not fit. kept(): reads it
+                function keep( key, value ){
+                    key = 'kfm_' + key + '_' + C.type;
+                    try{ sessionStorage.setItem( key, JSON.stringify(value) ); }
+                    catch( e ){ try{ sessionStorage.removeItem( key ); }catch( e ){} }
+                }
+                function kept( key ){
+                    try{ return JSON.parse( sessionStorage.getItem('kfm_' + key + '_' + C.type) ) || []; }catch( e ){ return []; }
+                }
+                // adds the content of a folder. Only the last 10 are kept
+                function remember( r ){
+                    lists.delete( r.dir );
+                    lists.set( r.dir, r );
+                    if( lists.size>10 ) lists.delete( lists.keys().next().value );
+                    keep( 'lists', Array.from(lists) );
+                }
+                // called after every change to the files
+                function forget(){
+                    lists.clear();
+                    keep( 'lists', [] );
+                }
 
                 // ---- server
                 // link(): address of an action. post(): calls it and returns a Promise with the answer; errors go to its catch()
@@ -1073,10 +1132,11 @@ class EFileManager{
                         $('busy').className = '';
                     };
                 }
-                function post( act, data, path ){
+                // quiet: do not show the spinner
+                function post( act, data, path, quiet ){
                     var body = new FormData();
                     // the tree is loaded in the background
-                    var stop = act==='tree' ? function(){} : wait( T(act==='list' ? 'Loading...' : 'Please wait...') );
+                    var stop = act==='tree' || quiet ? function(){} : wait( T(act==='list' ? 'Loading...' : 'Please wait...') );
                     for (var key in data || {}) body.append(key, data[key]);
                     // never send an empty form
                     body.append('ajax', 1);
@@ -1091,7 +1151,10 @@ class EFileManager{
                     }).then(function(r) {
                         if (r.error) throw new Error(r.error);
                         return r;
-                    }).finally(stop);
+                    }).finally(function() {
+                        stop();
+                        if (act !== 'list' && act !== 'tree') forget();
+                    });
                 }
                 var toast_timer;
                 // shows an error for some seconds. It accepts an Error or a text, so it can be used as .catch( toast )
@@ -1104,38 +1167,58 @@ class EFileManager{
                 }
 
                 // ---- loading
-                // opens a folder and selects the given names, if any (e.g. the files just uploaded)
+                // opens a folder and selects the given names, if any (e.g. the files just uploaded).
+                // A folder in the cache is shown immediately, then drawn again only if the server says that something is different
                 function open( path, select ){
-                    var id = ++loading;
-                    return post( 'list', {}, path ).then( function( r ){
+                    var id = ++loading, old = lists.get( path ), stopped = false;
+                    // do not wait for the previews of the folder being left: the browser makes few requests at a time
+                    if( path!==dir ) $('box').querySelectorAll( '.wait img' ).forEach( function( img ){
+                        img.onerror = null;
+                        img.removeAttribute( 'src' );
+                        stopped = true;
+                    });
+                    if( old ) show( old, select );
+                    return post( 'list', {}, path, !!old ).then( function( r ){
                         // another folder was opened in the meantime
-                        if (id !== loading) return;
-                        if (r.dir !== dir) $('search').value = '';
-                        dir = r.dir;
-                        items = r.items;
-                        writable = r.writable;
-                        sel = new Set((select || []).filter(function(n) {
-                            return items.some(function(i) {
-                                return i.name === n;
-                            });
-                        }));
-                        anchor = select && select[0] || null;
-                        store('dir_' + C.type, dir);
-                        // expand the parents of this folder in the tree
-                        dir.split('/').reduce(function(path, part) {
-                            if (path) opened.add(path);
-                            return join(path, part);
-                        }, '');
-                        draw();
-                        draw_tree();
-                        var first = $('files').querySelector('.sel');
-                        if (first) first.scrollIntoView({
-                            block: 'nearest'
-                        });
-                        else $('files').scrollTop = 0;
+                        if( id!==loading ) return;
+                        remember( r );
+                        if( !old || JSON.stringify( r )!==JSON.stringify( old ) ) show( r, select, !!old );
+                    }, function( e ){
+                        lists.delete( path );
+                        if( stopped && !old && id===loading ) draw();
+                        throw e;
                     });
                 }
-                function load_tree(){ return post( 'tree' ).then( function( r ){ tree = r.tree; draw_tree(); } ); }
+                // shows the content of a folder. again: it was already on screen, so keep selection and position
+                function show( r, select, again ){
+                    var top = again ? $('files').scrollTop : 0, names = again ? Array.from( sel ) : select || [];
+                    if( r.dir!==dir ) $('search').value = '';
+                    dir = r.dir;
+                    items = r.items;
+                    writable = r.writable;
+                    sel = new Set( names.filter( function( n ){ return items.some( function( i ){ return i.name===n; } ); } ) );
+                    if( !again ) anchor = select && select[0] || null;
+                    store( 'dir_' + C.type, dir );
+                    // expand the parents of this folder in the tree
+                    dir.split( '/' ).reduce( function( path, part ){
+                        if( path ) opened.add( path );
+                        return join( path, part );
+                    }, '' );
+                    draw();
+                    draw_tree();
+                    if( !waiting ) $('busy').hidden = true; // at the start, when the folder comes from the cache
+                    var first = again ? null : $('files').querySelector( '.sel' );
+                    if( first ) first.scrollIntoView( {block:'nearest'} );
+                    else $('files').scrollTop = top;
+                }
+                function load_tree(){
+                    return post( 'tree' ).then( function( r ){
+                        if( JSON.stringify( r.tree )===JSON.stringify( tree ) ) return;
+                        tree = r.tree;
+                        keep( 'tree', tree );
+                        draw_tree();
+                    });
+                }
                 function reload( select ){ return open( dir, select ).catch( toast ); }
 
                 // ---- drawing
@@ -1172,9 +1255,16 @@ class EFileManager{
                             // the server can take a while to make the preview of a large image
                             pic.className = 'pic wait';
                             img.onload = function(){ pic.className = 'pic'; };
-                            img.onerror = function(){ no_picture( pic, i ); };
-                            // thumb 2: small image, used as it is. 1: ask the server for a preview. The time avoids old copies in the cache
-                            img.src = i.thumb===2 ? i.url + '?t=' + i.time : link( 'thumb', join(dir, i.name) ) + '&t=' + i.time;
+                            // thumb 2: small image, used as it is. 1: the preview, from its file if it is ready or else from PHP, which makes it.
+                            // The time avoids old copies in the cache of the browser
+                            var direct = i.small && !no_small;
+                            img.onerror = function(){
+                                if( !direct ){ no_picture( pic, i ); return; }
+                                direct = false;
+                                no_small = true;
+                                img.src = link( 'thumb', join(dir, i.name) ) + '&t=' + i.time;
+                            };
+                            img.src = i.thumb===2 ? i.url + '?t=' + i.time : direct ? i.small : link( 'thumb', join(dir, i.name) ) + '&t=' + i.time;
                             pic.append( img );
                         }
                         else no_picture( pic, i );
@@ -1766,6 +1856,7 @@ class EFileManager{
                     x.onload = function(){
                         var r = null;
                         try{ r = JSON.parse( x.responseText ); }catch( e ){}
+                        forget();
                         if( r && r.name ){ job.row.remove(); done.push( {dir:job.dir, name:r.name} ); }
                         else fail( job.row, r && r.error || ( x.status===413 ? T('The file is too large.') : T('Upload failed.') ) );
                         next();
@@ -1777,6 +1868,8 @@ class EFileManager{
                 window.addEventListener( 'beforeunload', function( e ){ if( busy ) e.preventDefault(); } );
 
                 // ---- start: folder of the current value, or the last one used
+                lists = new Map( kept('lists') );
+                tree = kept( 'tree' );
                 load_tree().catch( function(){} );
                 open( C.start!==null ? C.start : store( 'dir_' + C.type ) || '' ).catch( function( e ){ return open( '' ); } ).catch( toast );
                 $('files').focus();
