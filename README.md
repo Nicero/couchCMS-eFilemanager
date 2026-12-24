@@ -7,7 +7,7 @@
 **Author** Enrico Tracanzan
 
 <img width="1500" height="967" alt="eFilemanager_01" src="https://github.com/user-attachments/assets/efbaffdd-6353-4fc9-b39f-9cc885f9b31c" />
-<img width="1500" height="967" alt="eFilemanager_02" src="https://github.com/user-attachments/assets/795b610e-c0b0-4c56-b970-bc788935aef6" />
+<img width="1500" height="967" alt="eFilemanager_03" src="https://github.com/user-attachments/assets/788b1de8-1cd2-4513-95f9-1c37f045d73a" />
 
 ## Features
 
