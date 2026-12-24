@@ -19,6 +19,7 @@
 - Multiple actions on files
 - Create, delete subfolders
 - Double-click to access subfolders
+- Cache support
 
 ### Browsing
 
