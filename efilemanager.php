@@ -93,8 +93,8 @@ class EFileManager{
     //   $FUNCS->add_event_listener( 'efilemanager_alter_config', function( &$cfg ){ $cfg['max_width'] = 2000; } );
     static $cfg = array(
 
-        'version'    => '1.1',          // shown in the footer
-        'language'   => 'en',           // e.g. 'en', 'it'. Empty: same as K_ADMIN_LANG (in 'couch/config.php')
+        'version'    => '1.1',         // shown in the footer
+        'language'   => '',            // e.g. 'en', 'it'. Empty: same as K_ADMIN_LANG (in 'couch/config.php')
 
         // extensions that can be uploaded, for each type of field
         'extensions' => array(
